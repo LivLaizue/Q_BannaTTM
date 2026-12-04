@@ -28,6 +28,7 @@
       --brand: #2f5d50;
       --brand-soft: #dfe8e2;
       --accent: #b8893b;
+      --btn-text: #ffffff;
 
       /* ถ้ายังเห็นแบนเนอร์ Google ด้านบน ให้ใส่ความสูงของแบนเนอร์ตรงนี้ (เช่น 48px)
          iframe จะถูกเลื่อนขึ้นเพื่อซ่อนแถบนั้น — ค่าปกติคือ 0px */
@@ -41,6 +42,7 @@
         --brand: #7fb89f;
         --brand-soft: #24362f;
         --accent: #d9b26a;
+        --btn-text: #10201a;
       }
     }
 
@@ -54,6 +56,7 @@
       overflow: hidden;              /* ไม่มี scrollbar ที่หน้าครอบ */
       overscroll-behavior: none;     /* กันหน้าเด้ง/ดึงรีเฟรชบนมือถือ */
       background: var(--bg);
+      font-family: "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Tahoma", sans-serif;
     }
     body { position: fixed; inset: 0; }
 
@@ -83,7 +86,6 @@
       padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       background: var(--bg);
       color: var(--text);
-      font-family: "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Tahoma", sans-serif;
       text-align: center;
       opacity: 1;
       visibility: visible;
@@ -129,19 +131,70 @@
       color: var(--muted);
       line-height: 1.6;
     }
-    .retry {
-      margin-top: 16px;
-      padding: 10px 22px;
+    .btn {
+      display: inline-block;
+      margin-top: 18px;
+      padding: 12px 26px;
       font: inherit;
       font-weight: 600;
-      color: #fff;
+      color: var(--btn-text);
       background: var(--brand);
       border: 0;
       border-radius: 999px;
+      text-decoration: none;
       cursor: pointer;
     }
-    .retry[hidden] { display: none; }
-    .retry:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .btn[hidden] { display: none; }
+    .btn:focus-visible, .link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    /* ===== หน้าแนะนำ เมื่อเปิดจากแอป Facebook / Messenger / Instagram / LINE ===== */
+    #inapp { display: none; }
+    .in-app #app,
+    .in-app #loader { display: none; }
+    .in-app #inapp {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      overflow-y: auto;
+      padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+      background: var(--bg);
+      color: var(--text);
+      text-align: center;
+    }
+    .inapp-inner { width: 100%; max-width: 360px; }
+    .logo.is-static::before { animation: none; border-color: var(--brand-soft); }
+    .steps-title {
+      margin: 24px 0 0;
+      font-size: .9rem;
+      color: var(--muted);
+    }
+    .steps {
+      margin: 8px 0 0;
+      padding: 14px 18px 14px 40px;
+      text-align: left;
+      font-size: .95rem;
+      line-height: 1.9;
+      background: var(--brand-soft);
+      border-radius: 14px;
+    }
+    .menu-icon {
+      display: inline-block;
+      min-width: 2.2em;
+      padding: 0 6px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.4;
+      border: 1px solid currentColor;
+      border-radius: 6px;
+    }
+    .link {
+      display: inline-block;
+      margin-top: 20px;
+      font-size: .9rem;
+      color: var(--muted);
+    }
 
     @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -155,6 +208,18 @@
     // ===== ตั้งค่า =====
     var APP_URL = 'https://script.google.com/macros/s/AKfycbwV4UybuC6jx8dzBZE6LkqGKHoq2Ov1gpHjnPifYUzn3oIReun5MbegBQ1aulKDeO0/exec';
     var SLOW_LOAD_MS = 20000; // ถ้าเกิน 20 วินาที แสดงปุ่ม "ลองใหม่"
+
+    // ===== ตรวจว่าเปิดจากเบราว์เซอร์ในแอป (Facebook / Messenger / Instagram / LINE) =====
+    // เบราว์เซอร์ในแอปเหล่านี้เปิดแอป Google Apps Script ที่ฝังใน iframe ไม่ขึ้น (เป็นหน้าว่าง)
+    // จึงแสดงหน้าแนะนำให้เปิดในเบราว์เซอร์ของเครื่องแทน
+    // ดูหน้าแนะนำบนคอมได้โดยเติม ?inapp=1 ท้ายลิงก์
+    var UA = navigator.userAgent || '';
+    var IN_APP_NAME =
+      /MESSENGER|Orca-Android/i.test(UA) ? 'Messenger' :
+      /FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(UA) ? 'Facebook' :
+      /Instagram/i.test(UA) ? 'Instagram' :
+      /\bLine\//i.test(UA) ? 'LINE' :
+      /[?&]inapp=1(&|$)/.test(location.search) ? 'Facebook' : '';
 
     var slowTimer = null;
 
@@ -184,7 +249,15 @@
       startSlowTimer();
     }
 
-    startSlowTimer();
+    if (IN_APP_NAME) {
+      document.documentElement.classList.add('in-app');
+      // LINE: เติม openExternalBrowser=1 แล้ว LINE จะเปิดเบราว์เซอร์ของเครื่องให้เอง
+      if (IN_APP_NAME === 'LINE' && !/[?&]openExternalBrowser=1/.test(location.search)) {
+        location.replace(location.href.split('#')[0] + (location.search ? '&' : '?') + 'openExternalBrowser=1');
+      }
+    } else {
+      startSlowTimer();
+    }
   </script>
 
   <!-- ถ้าปิด JavaScript ไว้ ก็ยังเห็นแอปได้ (ไม่ค้างที่หน้าโหลด) -->
@@ -204,6 +277,13 @@
     sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-storage-access-by-user-activation"
     onload="onAppLoad()"
   ></iframe>
+  <script>
+    // เปิดจากแอป → ไม่ต้องโหลด iframe (แสดงหน้าแนะนำแทน)
+    if (IN_APP_NAME) {
+      var appFrame = document.getElementById('app');
+      appFrame.parentNode.removeChild(appFrame);
+    }
+  </script>
 
   <div id="loader" role="status" aria-live="polite" aria-busy="true">
     <div class="loader-inner">
@@ -215,9 +295,58 @@
       </div>
       <h1 class="loader-title">ระบบบริการแพทย์แผนไทย</h1>
       <p class="loader-text" id="loader-text">กำลังโหลด…</p>
-      <button type="button" class="retry" id="retry" onclick="reloadApp()" hidden>ลองใหม่</button>
+      <button type="button" class="btn" id="retry" onclick="reloadApp()" hidden>ลองใหม่</button>
     </div>
   </div>
+
+  <!-- หน้าแนะนำ: แสดงเฉพาะเมื่อเปิดจากแอป Facebook / Messenger / Instagram / LINE -->
+  <div id="inapp">
+    <div class="inapp-inner">
+      <div class="logo is-static" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+        </svg>
+      </div>
+      <h1 class="loader-title">ระบบบริการแพทย์แผนไทย</h1>
+      <p class="loader-text">เบราว์เซอร์ใน <b id="inapp-name">Facebook</b> เปิดระบบนี้ไม่ได้<br>กรุณาเปิดในเบราว์เซอร์ของเครื่อง</p>
+      <a class="btn" id="open-external" href="#" hidden>เปิดในเบราว์เซอร์</a>
+      <p class="steps-title">หรือทำเองได้ 2 ขั้นตอน</p>
+      <ol class="steps">
+        <li>กดปุ่ม <span class="menu-icon" id="menu-icon">···</span> ที่มุมขวาบน</li>
+        <li>เลือก <b>เปิดในเบราว์เซอร์ภายนอก</b></li>
+      </ol>
+      <a class="link" id="open-direct" href="#">ใช้งานต่อในหน้านี้ (แบบสำรอง)</a>
+    </div>
+  </div>
+
+  <script>
+    if (IN_APP_NAME) {
+      (function () {
+        var isIOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/i.test(UA) && navigator.maxTouchPoints > 1);
+        var isAndroid = /Android/i.test(UA);
+        var btn = document.getElementById('open-external');
+
+        document.getElementById('inapp-name').textContent = IN_APP_NAME;
+        document.getElementById('menu-icon').textContent = isAndroid ? '⋮' : '···';
+        // ลิงก์สำรอง: เปิดแอป Google Apps Script ตรง ๆ (Address bar จะเป็น script.google.com)
+        document.getElementById('open-direct').href = APP_URL;
+
+        if (isIOS) {
+          // iOS 17 ขึ้นไป: x-safari-https:// สั่งให้เปิดลิงก์ใน Safari
+          btn.textContent = 'เปิดใน Safari';
+          btn.href = 'x-safari-' + location.href;
+          btn.hidden = false;
+        } else if (isAndroid) {
+          // Android: intent:// สั่งให้เปิดลิงก์ใน Chrome
+          btn.textContent = 'เปิดใน Chrome';
+          btn.href = 'intent://' + location.host + location.pathname + location.search +
+                     '#Intent;scheme=https;package=com.android.chrome;end';
+          btn.hidden = false;
+        }
+      })();
+    }
+  </script>
 
 </body>
 </html>
